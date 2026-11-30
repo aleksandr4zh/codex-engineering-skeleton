@@ -50,8 +50,30 @@ class SkeletonTests(unittest.TestCase):
     def test_global_owned_skill_only(self):
         self.install('--apply');src=self.base/'reviewed';self.put(src/'SKILL.md','reviewed');self.put(self.home/'.agents/skills/external/SKILL.md','external');res=self.target/'.ces/tools/resources.py';r=self.run_cmd(PY,res,'remove','skill','external',ok=False);self.assertNotEqual(r.returncode,0);self.run_cmd(PY,res,'add-skill','managed',src);self.assertTrue((self.home/'.agents/skills/managed/SKILL.md').exists());self.run_cmd(PY,res,'remove','skill','managed');self.assertFalse((self.home/'.agents/skills/managed').exists());self.assertEqual((self.home/'.agents/skills/external/SKILL.md').read_text(),'external')
     def test_agents_and_skills_syntax(self):
-        agents=list((REPO/'skeleton/.codex/agents').glob('*.toml'));self.assertEqual(len(agents),14)
+        agents=list((REPO/'skeleton/.codex/agents').glob('*.toml'));self.assertEqual(len(agents),16)
         for f in agents:
             a=tomllib.loads(f.read_text());self.assertEqual(a['name'],f.stem);self.assertTrue(a['description']);self.assertTrue(a['developer_instructions'])
         for f in (REPO/'skeleton/.agents/skills').glob('*/SKILL.md'): self.assertTrue(f.read_text().startswith('---\nname: '+f.parent.name+'\n'))
+    def test_atomic_task_assets_installed_and_replaced(self):
+        self.install('--apply')
+        for name in ('task_engineer','task_reviewer'):
+            self.assertTrue((self.target/f'.codex/agents/{name}.toml').is_file())
+        for name in ('task-decomposition','task-specification','task-review','strict-task-execution'):
+            self.assertTrue((self.target/f'.agents/skills/{name}/SKILL.md').is_file())
+        template=self.target/'.ces/templates/task.md'
+        self.assertIn('## Acceptance Criteria',template.read_text())
+        self.assertTrue((self.target/'.ces/templates/task-report.md').is_file())
+        self.assertEqual((self.target/'.ces/version').read_text(),(REPO/'VERSION').read_text())
+        template.write_text('old template')
+        draft=self.target/'.ces/state/task-drafts/T1.md';self.put(draft,'durable draft')
+        self.install('--apply')
+        self.assertIn('## Acceptance Criteria',template.read_text())
+        self.assertEqual(draft.read_text(),'durable draft')
+    def test_atomic_task_contract_headings(self):
+        template=(REPO/'skeleton/.ces/templates/task.md').read_text()
+        for field in ('Task ID','Objective','Background','Current State','Expected State','Prerequisites','Dependencies','Allowed Scope','Forbidden Scope','Implementation Steps','Technical Requirements','Edge Cases','Acceptance Criteria','Validation Steps','Expected Results','Memory References','Deliverables','Completion Report'):
+            self.assertIn(f'## {field}\n',template)
+        roles=REPO/'skeleton/.codex/agents'
+        for name in ('maker','checker','orchestrator','database_administrator','memory_keeper','mcp_manager'):
+            self.assertIn('strict-task-execution',tomllib.loads((roles/f'{name}.toml').read_text())['developer_instructions'])
 if __name__=='__main__':unittest.main()

@@ -29,3 +29,9 @@ test_full_replace_project_only (test_skeleton.SkeletonTests.test_full_replace_pr
 test_global_owned_skill_only (test_skeleton.SkeletonTests.test_global_owned_skill_only) ... ok
 test_hook_snapshot_and_delta (test_skeleton.SkeletonTests.test_hook_snapshot_and_delta) ... 
 ```
+
+## v0.2.0 — Atomic Task Engineering
+
+Added tests for the two new role definitions, four skills, task templates, installed version marker, template replacement and preservation of task drafts on reinstall; checks for required template fields and strict execution instructions. The older v0.1.0 log above remains historical. Native acceptance: ask Operator to delegate a multi-outcome goal; verify Task Engineer creates independently testable drafts, Task Reviewer rejects an ambiguous draft, revised digest is reviewed, dependent tasks are held, and only approved ready tasks enter the queue. Verify Maker sees full specification and Checker sees no Maker report. Check infrastructure delegation and routine receipt persistence without recursive reviews. This requires actual Codex and is not proved by the static tests.
+
+Локальный прогон v0.2.0: `python -m unittest discover -s tests -v` (Python 3.13.5, Git 2.47.3, временные проекты) — **14/14 OK**, 20.843 s. Нативный запуск ролей Codex и Mnemosyne не выполнялся; семантическая однозначность задания проверяется агентом, не тестом Python.

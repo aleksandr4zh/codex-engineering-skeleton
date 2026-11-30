@@ -53,7 +53,7 @@ def install(root, apply, github, install_memory=False):
     if (root/'.git').is_file(): fail('Install into primary checkout, not a linked worktree/submodule.')
     paths=discover(root)
     for rel in paths: checked(root,rel)
-    for rel in ('.ces','.ces/tools','.ces/project.json','.ces/memory','.ces/state','.ces/fixtures','.ces/runtime','.ces/memory/CURRENT.md','.ces/memory/wiki','.ces/memory/wiki/index.md','.ces/memory/wiki/log.md','.ces/memory/sources','.ces/state/loop-state.md','.ces/state/validation.json','.ces/fixtures/demo-issues.json','.ces/.gitignore','.ces/version','.ces/memory/sources/.gitkeep','.ces/runtime/venv','.ces/runtime/mnemosyne'):
+    for rel in ('.ces','.ces/tools','.ces/templates','.ces/project.json','.ces/memory','.ces/state','.ces/fixtures','.ces/runtime','.ces/memory/CURRENT.md','.ces/memory/wiki','.ces/memory/wiki/index.md','.ces/memory/wiki/log.md','.ces/memory/sources','.ces/state/loop-state.md','.ces/state/validation.json','.ces/fixtures/demo-issues.json','.ces/.gitignore','.ces/version','.ces/memory/sources/.gitkeep','.ces/runtime/venv','.ces/runtime/mnemosyne'):
         checked(root,rel)
     if (root/'.ces').exists() and not (root/'.ces/project.json').is_file(): fail('Existing .ces is not recognized. No changes made.')
     if (root/'.ces/project.json').exists():
@@ -68,9 +68,9 @@ def install(root, apply, github, install_memory=False):
     if result.returncode!=0: subprocess.run(['git','init',str(root)],check=True)
     for rel in paths: remove(checked(root,rel))
     # Replace only managed infrastructure; never merge previous agent instructions.
-    for name in ('AGENTS.md','.codex','.agents/skills','.ces/tools'):
+    for name in ('AGENTS.md','.codex','.agents/skills','.ces/tools','.ces/templates'):
         dest=checked(root,name)
-        if name=='.ces/tools': remove(dest)
+        if name in ('.ces/tools','.ces/templates'): remove(dest)
         dest.parent.mkdir(parents=True,exist_ok=True)
         src=SOURCE/name
         if src.is_dir(): shutil.copytree(src,dest)
@@ -85,7 +85,7 @@ def install(root, apply, github, install_memory=False):
     ensure_local(root,'.ces/state/validation.json','{"cwd":".","maker_checks":[],"validator":[] }\n')
     ensure_local(root,'.ces/fixtures/demo-issues.json','[]\n')
     (root/'.ces/runtime').mkdir(exist_ok=True)
-    (root/'.ces/version').write_text('0.1.0\n')
+    (root/'.ces/version').write_text((SOURCE.parent/'VERSION').read_text(encoding='utf-8'),encoding='utf-8')
     py=str(Path(sys.executable).resolve()); local_env=root/'.ces/runtime/venv'; local_mn=local_env/'bin/mnemosyne'
     if install_memory and not local_mn.is_file() and not shutil.which('mnemosyne'):
         subprocess.run([py,'-m','venv',str(local_env)],check=True)

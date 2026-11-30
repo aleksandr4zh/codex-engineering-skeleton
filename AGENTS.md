@@ -13,3 +13,7 @@ This is the **distribution repository**, not an installed application project. R
 ## Maintenance
 
 Keep skeleton generic: no application stack, source layout, preconfigured product or domain agent. Infrastructure specialists are allowed and encouraged. Keep configuration native to Codex; auxiliary scripts only where needed. Do not overwrite pre-existing project files outside Full Replace scope. Do not store full chats/logs in memory; use structured facts and source refs. Preserve existing CES data on reinstall; global ownership records are not backups. Update README, version and tests together when changing behavior. Do not publish or create remote repos without authorization.
+
+## Atomic Task Engineering (v0.2.0)
+
+When maintaining CES, use the same atomic task principles: one small independently verifiable outcome, checked facts, exact scope/steps and acceptance checks, independent specification review before dispatch. See `skeleton/.agents/skills/task-decomposition/`, `task-specification/`, `task-review/` and `strict-task-execution/`. Do not change original LE discovery, Maker/Checker order, validator verdict or Act semantics; preparation happens before publication. Preserve application source permissions and the project/global installation boundary. Templates in `skeleton/.ces/templates/` must be deployed on install/reinstall.

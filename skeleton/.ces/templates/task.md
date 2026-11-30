@@ -1,0 +1,56 @@
+# TASK-<id> — <one concrete outcome>
+
+## Task ID
+<safe stable ID, assigned role, canonical root, base revision or no commit>
+
+## Objective
+<one observable result>
+
+## Background
+<user requirement and source reference>
+
+## Current State
+<verified behavior, paths, symbols and evidence>
+
+## Expected State
+<exact behavior, inputs, outputs and examples>
+
+## Prerequisites
+<environment, inputs, access, initial state>
+
+## Dependencies
+<task IDs and required completion state, or N/A with reason>
+
+## Allowed Scope
+<exact paths, symbols, operations; read-only if appropriate>
+
+## Forbidden Scope
+<what must stay unchanged, prohibited operations>
+
+## Implementation Steps
+1. <explicit first action, location and arguments>
+2. <next action>
+
+## Technical Requirements
+<interfaces, types, constraints, allowed choices/defaults>
+
+## Edge Cases
+<applicable boundary/negative cases and expected behavior>
+
+## Acceptance Criteria
+- AC-01: <objective observable criterion>
+
+## Validation Steps
+- V-01 (AC-01): <cwd, exact command/action, input>
+
+## Expected Results
+- V-01: <exit code, exact output or observable result>
+
+## Memory References
+<relevant verified references, or N/A with reason>
+
+## Deliverables
+<files, report, evidence, commit if applicable>
+
+## Completion Report
+<use .ces/templates/task-report.md; preserve role-specific required outputs>

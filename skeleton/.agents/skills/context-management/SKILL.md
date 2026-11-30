@@ -10,3 +10,5 @@ On SessionStart the hook injects bounded CURRENT and compact loop state; before 
 `CES_MEMORY: {"kind":"decision","summary":"Short factual statement","source":"User decision / issue / commit reference"}`
 
 Allowed kinds: decision, observation, lesson, status. Hooks store only explicitly marked receipts, not raw chat. Memory Keeper verifies and persists receipts; Stop hook requests one continuation if receipts pending. Do not assume a receipt is a verified fact. If persistence fails, report pending records, do not discard. Hook failures are advisory; check availability. Compaction is not disabled. Start a new chat when context grows; current snapshot and recall restore project context. Do not promise automatic rotation or survival of active subagents when chat closes.
+
+Atomic task contracts are stored in the canonical project `.ces/state/task-drafts/` or the original queue, not in Operator chat. Full specifications go to the assigned executor; Checker receives only the original independent inputs. Use exact references and concise report summaries; do not truncate required instructions merely to meet context goals.
