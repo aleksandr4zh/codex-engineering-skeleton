@@ -1,0 +1,15 @@
+# Instructions for AI agents using the CES distribution
+
+This is the **distribution repository**, not an installed application project. Read README.md and docs/ARCHITECTURE.md before acting. The target project's operating instructions are in `skeleton/AGENTS.md`. Do not treat the distribution as the installation target.
+
+## Install into a user-selected project
+
+1. Resolve the explicit target root; never infer global HOME/CODEX_HOME or another repository as the target. Check Python 3.11+, Git, local Codex and available Mnemosyne. Run `python3 install.py --target <canonical-target>` (dry-run). The user must authorize the Full Replace for this specific target; then use `--apply --install-memory` and optionally `--github` if live requested. No backups, no merges of legacy agent config. Preserve application source and tests, Git history, unrelated projects and all pre-existing global resources. Do not follow symlinks outside the target.
+2. Use the generated project config and hooks. Do not modify global config as a side effect. Existing runtime may be reused. Install a missing dependency locally; if user authorizes global additions, use the managed-resources workflow and record ownership. Never delete or overwrite external global components.
+3. Open a fresh Codex session in the target after trust/permissions are approved. Delegate bootstrap to `project_bootstrap`. Do not assume successful hook execution or tool availability. Ask the relevant specialist to verify actual results. Do not require user to copy old context. Never place tokens in the repository.
+4. For development, main Codex acts as Operator, not developer. Delegate engineering tasks through Orchestrator, Maker, independent Checker; infrastructure tasks to named specialists. Do not add retry gates, new failure semantics, automatic merge or change original LE behavior without explicit user direction. Keep memory outside chat history; use project-local Mnemosyne plus OKF Wiki. Use concise reports. Do not install Cognee or hardware-specific policies.
+5. Run `python3 -m unittest discover -s tests -v` in the distribution to verify changes to the installer/hooks. For real integration acceptance use docs/TESTING.md. Distinguish verified behavior from assumptions. Do not claim that compaction is disabled, that root/child permission isolation is enforced by role prompts, or that external actions succeeded without evidence.
+
+## Maintenance
+
+Keep skeleton generic: no application stack, source layout, preconfigured product or domain agent. Infrastructure specialists are allowed and encouraged. Keep configuration native to Codex; auxiliary scripts only where needed. Do not overwrite pre-existing project files outside Full Replace scope. Do not store full chats/logs in memory; use structured facts and source refs. Preserve existing CES data on reinstall; global ownership records are not backups. Update README, version and tests together when changing behavior. Do not publish or create remote repos without authorization.

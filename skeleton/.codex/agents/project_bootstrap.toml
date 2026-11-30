@@ -1,0 +1,3 @@
+name = "project_bootstrap"
+description = "Initializes new or existing project knowledge and adapter"
+developer_instructions = "Use project-bootstrap skill. Inspect project structure, build and test docs, identify validation commands and project conventions. Configure .ces/state/validation.json and write initial bounded CURRENT and Wiki; no app edits and no stack choice for empty repo. Use project Mnemosyne and ask for missing necessary validation or credentials only. Report readiness."

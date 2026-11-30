@@ -1,0 +1,57 @@
+import json, os, subprocess, sys, tempfile, tomllib, unittest
+from pathlib import Path
+
+REPO=Path(__file__).resolve().parents[1]
+PY=sys.executable
+
+class SkeletonTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(); self.base=Path(self.tmp.name); self.target=self.base/'target'; self.target.mkdir(); self.home=self.base/'home';self.home.mkdir()
+        self.env={**os.environ,'HOME':str(self.home),'CODEX_HOME':str(self.home/'.codex')}
+        self.env.pop('MNEMOSYNE_DATA_DIR',None)
+    def tearDown(self): self.tmp.cleanup()
+    def put(self,p,text): p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text)
+    def run_cmd(self,*args,input=None,ok=True):
+        r=subprocess.run([str(x) for x in args],input=input,text=True,capture_output=True,env=self.env,cwd=self.base)
+        if ok: self.assertEqual(r.returncode,0,r.stdout+r.stderr)
+        return r
+    def install(self,*flags,ok=True,target=None): return self.run_cmd(PY,REPO/'install.py','--target',target or self.target,*flags,ok=ok)
+    def hook(self,event,**kwargs):
+        r=self.run_cmd(PY,self.target/'.codex/hooks/lifecycle.py',self.target,input=json.dumps({'hook_event_name':event,'session_id':'one','cwd':str(self.target),**kwargs})); return json.loads(r.stdout)
+    def test_dry_run(self):
+        self.put(self.target/'AGENTS.md','old');self.install();self.assertEqual((self.target/'AGENTS.md').read_text(),'old');self.assertFalse((self.target/'.ces').exists())
+    def test_full_replace_project_only(self):
+        for rel in ['AGENTS.md','AGENTS.override.md','src/AGENTS.md','.codex/config.toml','.codex/hooks.json','.codex/agents/old.toml','.agents/skills/old/SKILL.md']:
+            self.put(self.target/rel,'old')
+        self.put(self.target/'src/main.py','app');self.put(self.home/'.codex/config.toml','global');self.put(self.home/'.agents/skills/other/SKILL.md','global');self.put(self.base/'other/AGENTS.md','neighbor');self.put(self.target/'nested/.git/HEAD','nested');self.put(self.target/'nested/AGENTS.md','nested')
+        self.install('--apply','--github');self.assertFalse((self.target/'src/AGENTS.md').exists());self.assertFalse((self.target/'AGENTS.override.md').exists());self.assertFalse((self.target/'.codex/agents/old.toml').exists());self.assertFalse((self.target/'.agents/skills/old').exists());self.assertEqual((self.target/'src/main.py').read_text(),'app');self.assertEqual((self.home/'.codex/config.toml').read_text(),'global');self.assertEqual((self.home/'.agents/skills/other/SKILL.md').read_text(),'global');self.assertEqual((self.base/'other/AGENTS.md').read_text(),'neighbor');self.assertEqual((self.target/'nested/AGENTS.md').read_text(),'nested');self.assertFalse(list(self.target.rglob('*.bak')))
+        with (self.target/'.codex/config.toml').open('rb') as f: cfg=tomllib.load(f)
+        self.assertIn('github',cfg['mcp_servers']);self.assertEqual(cfg['mcp_servers']['mnemosyne']['env']['MNEMOSYNE_DATA_DIR'],str(self.target/'.ces/runtime/mnemosyne'))
+    def test_preserve_ces_memory(self):
+        self.install('--apply');p=self.target/'.ces/memory/CURRENT.md';p.write_text('durable');state=self.target/'.ces/state/loop-state.md';state.write_text('durable state');meta=(self.target/'.ces/project.json').read_text();self.install('--apply');self.assertEqual(p.read_text(),'durable');self.assertEqual(state.read_text(),'durable state');self.assertEqual(meta,(self.target/'.ces/project.json').read_text())
+    def test_refuse_symlink(self):
+        external=self.base/'external';external.mkdir();self.put(external/'keep','keep');(self.target/'.codex').symlink_to(external,target_is_directory=True);self.put(self.target/'AGENTS.md','old');r=self.install('--apply',ok=False);self.assertNotEqual(r.returncode,0);self.assertEqual((self.target/'AGENTS.md').read_text(),'old');self.assertEqual((external/'keep').read_text(),'keep')
+    def test_refuse_home(self): self.assertNotEqual(self.install('--apply',target=self.home,ok=False).returncode,0)
+    def test_refuse_nested_repo_path(self):
+        self.run_cmd('git','init',self.target);nested=self.target/'child';nested.mkdir();self.assertNotEqual(self.install('--apply',target=nested,ok=False).returncode,0)
+    def test_project_separation(self):
+        self.install('--apply');other=self.base/'other';other.mkdir();self.install('--apply',target=other)
+        self.assertNotEqual(json.loads((self.target/'.ces/project.json').read_text())['id'],json.loads((other/'.ces/project.json').read_text())['id'])
+        cfg=lambda p:tomllib.loads((p/'.codex/config.toml').read_text())['mcp_servers']['mnemosyne']['env']['MNEMOSYNE_DATA_DIR'];self.assertNotEqual(cfg(self.target),cfg(other))
+    def test_hook_snapshot_and_delta(self):
+        self.install('--apply');self.put(self.target/'.ces/memory/CURRENT.md','Goal one');r=self.hook('SessionStart');self.assertIn('Goal one',r['hookSpecificOutput']['additionalContext']);r=self.hook('UserPromptSubmit',prompt='');self.assertNotIn('hookSpecificOutput',r);self.put(self.target/'.ces/memory/CURRENT.md','Goal two');r=self.hook('UserPromptSubmit',prompt='');self.assertIn('Goal two',r['hookSpecificOutput']['additionalContext'])
+    def test_bounded_receipts(self):
+        self.install('--apply');msg='CES_MEMORY: '+json.dumps({'kind':'decision','summary':'Use Python','source':'user'})
+        self.hook('SubagentStop',agent_type='maker',last_assistant_message=msg);self.hook('SubagentStop',agent_type='maker',last_assistant_message=msg);inbox=self.target/'.ces/runtime/inbox';self.assertEqual(len(list(inbox.glob('*.json'))),1);r=self.hook('Stop',last_assistant_message='ordinary private text');self.assertEqual(r['decision'],'block');r=self.hook('Stop',stop_hook_active=True);self.assertEqual(r,{})
+        self.hook('SubagentStop',last_assistant_message='CES_MEMORY: '+json.dumps({'kind':'decision','summary':'password=secret','source':'user'}));self.assertEqual(len(list(inbox.glob('*.json'))),1)
+    def test_validator_fail_closed_and_pass(self):
+        self.install('--apply');wt=self.target/'.ces/worktrees/T1';wt.mkdir(parents=True);cmd=[PY,self.target/'.ces/tools/validate.py','--root',self.target,'--worktree',wt,'--issue','T1','--criterion','example'];r=self.run_cmd(*cmd,ok=False);self.assertNotEqual(r.returncode,0);self.assertIn('VALIDATION_RESULT: FAIL',r.stdout)
+        self.put(self.target/'.ces/state/validation.json',json.dumps({'cwd':'.','maker_checks':[],'validator':[PY,'-c','import os; assert os.environ["CES_CRITERION"]=="example"']}));r=self.run_cmd(*cmd);self.assertIn('VALIDATION_RESULT: PASS',r.stdout)
+    def test_global_owned_skill_only(self):
+        self.install('--apply');src=self.base/'reviewed';self.put(src/'SKILL.md','reviewed');self.put(self.home/'.agents/skills/external/SKILL.md','external');res=self.target/'.ces/tools/resources.py';r=self.run_cmd(PY,res,'remove','skill','external',ok=False);self.assertNotEqual(r.returncode,0);self.run_cmd(PY,res,'add-skill','managed',src);self.assertTrue((self.home/'.agents/skills/managed/SKILL.md').exists());self.run_cmd(PY,res,'remove','skill','managed');self.assertFalse((self.home/'.agents/skills/managed').exists());self.assertEqual((self.home/'.agents/skills/external/SKILL.md').read_text(),'external')
+    def test_agents_and_skills_syntax(self):
+        agents=list((REPO/'skeleton/.codex/agents').glob('*.toml'));self.assertEqual(len(agents),14)
+        for f in agents:
+            a=tomllib.loads(f.read_text());self.assertEqual(a['name'],f.stem);self.assertTrue(a['description']);self.assertTrue(a['developer_instructions'])
+        for f in (REPO/'skeleton/.agents/skills').glob('*/SKILL.md'): self.assertTrue(f.read_text().startswith('---\nname: '+f.parent.name+'\n'))
+if __name__=='__main__':unittest.main()
