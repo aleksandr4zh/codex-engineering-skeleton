@@ -16,7 +16,7 @@
 <exact behavior, inputs, outputs and examples>
 
 ## Prerequisites
-<environment, inputs, access, initial state>
+<native Windows environment, verified executables, inputs, access, initial state>
 
 ## Dependencies
 <task IDs and required completion state, or N/A with reason>
@@ -41,7 +41,7 @@
 - AC-01: <objective observable criterion>
 
 ## Validation Steps
-- V-01 (AC-01): <cwd, exact command/action, input>
+- V-01 (AC-01): <cwd, exact Windows-native command/action and input>
 
 ## Expected Results
 - V-01: <exit code, exact output or observable result>

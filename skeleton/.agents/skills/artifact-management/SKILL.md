@@ -7,9 +7,9 @@ description: Allocate task-local artifact directories and remove only owned disp
 
 Use canonical root, never the worktree as CES storage root. From that root run:
 
-```bash
-python3 .ces/tools/artifacts.py prepare TASK_ID
-python3 .ces/tools/artifacts.py cleanup TASK_ID --finished
+```powershell
+python -X utf8 .ces/tools/artifacts.py prepare TASK_ID
+python -X utf8 .ces/tools/artifacts.py cleanup TASK_ID --finished
 ```
 
 `prepare` allocates task directories for temporary files, evidence and deliverables and marks ownership of the temporary directory. Repeated prepare for the same active task is allowed; do not reuse IDs for unrelated tasks. The helper does not adopt an unmarked temporary directory. Use exact safe task ID (ASCII letters/digits, underscore or hyphen). Keep only disposable task-owned content in temporary; never put application files, user data, memory or the only copy of required output there. Write required test logs, evidence and current deliverables directly to their respective task directories; record references in the task report and durable memory. All artifact directories are local and Git-ignored; tracked application deliverables belong at their assigned application paths. Do not commit logs or secrets. Preserve evidence subject to the original LE policy; do not preserve failed worktree/branch contrary to LE.

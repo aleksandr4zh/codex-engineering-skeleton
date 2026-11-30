@@ -1,0 +1,46 @@
+name: CES Windows Native
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      mnemosyne_smoke:
+        description: Install real Mnemosyne and test native MCP handshake (network required)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  windows-tests:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Native Windows tests
+        shell: powershell
+        run: python -X utf8 -m unittest discover -s tests -v
+  mnemosyne-smoke:
+    if: github.event_name == 'workflow_dispatch' && inputs.mnemosyne_smoke
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Mnemosyne and verify MCP
+        shell: powershell
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "CES память smoke"
+          New-Item -ItemType Directory -Force -Path $target | Out-Null
+          python -X utf8 install.py --target $target --apply --install-memory
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $venv = Join-Path $target '.ces\runtime\venv\Scripts\python.exe'
+          & $venv -X utf8 tests/smoke_mnemosyne.py $target
+          exit $LASTEXITCODE

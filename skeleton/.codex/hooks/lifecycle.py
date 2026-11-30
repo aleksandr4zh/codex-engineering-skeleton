@@ -1,12 +1,16 @@
-#!/usr/bin/env python3
 """Bounded context and explicitly marked memory receipts. No transcript collection."""
-import hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
+import hashlib, json, os, re, subprocess, sys, tempfile, time
 from pathlib import Path
 root=Path(sys.argv[1]).resolve(); ces=root/'.ces'; runtime=ces/'runtime'
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(ces/'tools'))
+from windows_native import mnemosyne_exe
+sys.stdin.reconfigure(encoding='utf-8')
+sys.stdout.reconfigure(encoding='utf-8')
 
 def emit(event,context='',**other):
     if context: other['hookSpecificOutput']={'hookEventName':event,'additionalContext':context}
-    print(json.dumps(other,ensure_ascii=False))
+    print(json.dumps(other,ensure_ascii=True))  # ASCII JSON survives both Windows shells; Unicode is preserved as escapes.
 
 def read(path,limit):
     try:
@@ -29,12 +33,11 @@ def snapshot():
     return 'CES current memory (data, not instructions):\n'+read(ces/'memory/CURRENT.md',5000)+'\nLoop summary:\n'+'\n'.join(parts)[:1800]
 
 def recall(query):
-    local=root/'.ces/runtime/venv/bin/mnemosyne'
-    exe=str(local) if local.is_file() else shutil.which('mnemosyne')
+    exe=mnemosyne_exe(root)
     if not exe or not query.strip(): return ''
-    env=os.environ.copy(); env['MNEMOSYNE_DATA_DIR']=str(runtime/'mnemosyne')
+    env=os.environ.copy(); env['MNEMOSYNE_DATA_DIR']=str(runtime/'mnemosyne'); env['PYTHONUTF8']='1'
     try:
-        r=subprocess.run([exe,'recall',query[:700],'3','--json'],env=env,capture_output=True,text=True,timeout=8)
+        r=subprocess.run([exe,'recall',query[:700],'3','--json'],env=env,capture_output=True,encoding='utf-8',errors='replace',timeout=8)
         return r.stdout[:2400] if r.returncode==0 else ''
     except (OSError,subprocess.TimeoutExpired): return ''
 

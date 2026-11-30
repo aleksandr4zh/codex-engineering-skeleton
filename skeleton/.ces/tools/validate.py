@@ -1,10 +1,9 @@
-#!/usr/bin/env python3
 """Project adapter: run the configured validator without interpreting acceptance criteria."""
 import argparse,json,os,subprocess,sys
 from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('--root',required=True);p.add_argument('--worktree',required=True);p.add_argument('--issue',required=True);p.add_argument('--criterion',required=True);a=p.parse_args()
 try:
-    root=Path(a.root).resolve(); wt=Path(a.worktree).resolve(); cfg=json.loads((root/'.ces/state/validation.json').read_text())
+    root=Path(a.root).resolve(); wt=Path(a.worktree).resolve(); cfg=json.loads((root/'.ces/state/validation.json').read_text(encoding='utf-8'))
     if not wt.is_relative_to(root/'.ces/worktrees'): raise ValueError('unexpected worktree path')
     cwd=(wt/cfg.get('cwd','.')).resolve()
     if not cwd.is_relative_to(wt): raise ValueError('invalid cwd')

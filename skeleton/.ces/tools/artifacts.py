@@ -1,13 +1,15 @@
-#!/usr/bin/env python3
 """Allocate task-local artifact folders; remove only owned disposable data."""
 import argparse
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+sys.dont_write_bytecode=True
+sys.stdout.reconfigure(encoding='utf-8')
+sys.stderr.reconfigure(encoding='utf-8')
+from windows_native import is_link, safe_component, native_exe
 
 ROOT = Path(__file__).resolve().parents[2]
 KINDS = ('temporary', 'evidence', 'deliverables')
@@ -21,7 +23,7 @@ def checked(rel):
     for q in (p, *p.parents):
         if q == ROOT:
             break
-        if q.is_symlink():
+        if is_link(q):
             raise ValueError(f'Symlink refused: {q}')
         if q.exists() and os.path.ismount(q):
             raise ValueError(f'Mount point refused: {q}')
@@ -31,17 +33,17 @@ def checked(rel):
 def git(*args):
     # Do not let inherited repository overrides point the safety check elsewhere.
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
-    return subprocess.check_output(['git', '--literal-pathspecs', '-C', str(ROOT), *args], env=env)
+    return subprocess.check_output([native_exe('git') or 'git.exe', '--literal-pathspecs', '-C', str(ROOT), *args], env=env)
 
 
 def identity(task):
-    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,127}', task):
+    if not safe_component(task):
         raise ValueError('Unsafe task ID')
     meta = json.loads(checked('.ces/project.json').read_text(encoding='utf-8'))
     if (meta.get('format') != 'ces-project-v1' or not isinstance(meta.get('id'), str)
             or Path(meta['root']).resolve() != ROOT):
         raise ValueError('Not the canonical CES project')
-    if Path(os.fsdecode(git('rev-parse', '--show-toplevel')).strip()).resolve() != ROOT:
+    if Path(git('rev-parse', '--show-toplevel').decode('utf-8').strip()).resolve() != ROOT:
         raise ValueError('Not the canonical Git root')
     return {'format': 'ces-artifact-v1', 'project_id': meta['id'], 'task_id': task}
 
@@ -87,7 +89,7 @@ def cleanup(task, owner, finished):
         return {'task_id': task, 'status': 'ABSENT'}
     assert_owned(temp, owner)
     # Refuse any staged/tracked file, even one force-added under ignored paths.
-    if git('ls-files', '-z', '--', str(temp.relative_to(ROOT))):
+    if git('ls-files', '-z', '--', temp.relative_to(ROOT).as_posix()):
         raise ValueError('Tracked files in temporary directory; refusing')
     # Refuse nested repos, symlinks, mounts and special files. No directory sweep outside task.
     for directory, dirs, files in os.walk(temp, followlinks=False):
@@ -95,8 +97,9 @@ def cleanup(task, owner, finished):
             p = checked(str((Path(directory) / name).relative_to(ROOT)))
             if name == '.git' or not (p.is_dir() or p.is_file()):
                 raise ValueError(f'Unexpected nested repository or special file: {p}')
-    if not shutil.rmtree.avoids_symlink_attacks:
-        raise ValueError('Platform lacks symlink-resistant rmtree')
+    # Python 3.11+ on Windows does not traverse directory junctions in rmtree.
+    # All descendants were checked above. This is cooperative cleanup, not
+    # protection from concurrent hostile path replacement. Writers must be stopped.
     shutil.rmtree(temp)
     return {'task_id': task, 'status': 'REMOVED', 'path': str(temp)}
 
