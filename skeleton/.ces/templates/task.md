@@ -50,7 +50,10 @@
 <relevant verified references, or N/A with reason>
 
 ## Deliverables
-<files, report, evidence, commit if applicable>
+<files, report, evidence, local task commit if applicable>
+
+## Workspace, Git and Artifacts
+<canonical root / assigned worktree; exact allowed paths; local commit or N/A with reason; task-owned temporary, evidence and deliverable paths or N/A; retention requirements; confirmation conditions for post-task cleanup>
 
 ## Completion Report
 <use .ces/templates/task-report.md; preserve role-specific required outputs>

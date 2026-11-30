@@ -6,7 +6,11 @@
 - Changed files or read-only scope:
 - Steps completed:
 - Validation (criterion ID, command, actual exit code/output or evidence reference):
-- Commit / evidence references:
+- Local commit hash / branch (or N/A with reason):
+- Evidence and deliverable references:
+- Task-owned temporary directory (or N/A):
+- All artifact writers stopped: YES / NO / N/A
+- Cleanup status / blocker (if assigned):
 - Blockers and unmet criteria:
 - Unrelated findings (proposed separate tasks):
 

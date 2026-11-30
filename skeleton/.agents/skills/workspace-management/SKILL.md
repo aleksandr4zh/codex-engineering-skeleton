@@ -1,0 +1,11 @@
+---
+name: workspace-management
+description: Keep all project work in one canonical root and isolated task worktrees.
+---
+
+# Project workspace
+
+- Resolve the primary checkout from `.ces/project.json` in the canonical root. Pass that root and the exact assigned worktree to every role. Never infer a different project from a current shell directory. Worktrees for LE remain under `.ces/worktrees/<issue-key>` as defined by loop-engineering; do not make a neighboring clone or a duplicate source tree for experiments.
+- Keep the existing application layout. Write source only at contract-authorized paths in the assigned worktree; the Operator and infrastructure specialists do not edit application code. Do not create `_old`, `_new`, `_fixed`, `_backup`, `_v2` or timestamped source copies as version history. Intentional product variants or fixtures explicitly required by the task are allowed; use Git for revisions.
+- Put CES-generated disposable files in `.ces/artifacts/temporary/<task-id>/`, evidence and deliverables in their respective task directories. Ordinary app-native build/cache directories inside the assigned worktree may stay where required by existing tooling. Do not redirect system/package-manager caches or change application layout without a separate approved task. External managed global skills/MCP are the already-authorized ownership exception, not an application workspace.
+- Before writing, verify root, role, paths, git status and existing user changes. No symlink traversal outside the assigned root, no writing to another project's tree. Do not use blanket deletion, `git clean`, or recursive sweeps of source or unknown directories. Workspace Manager can diagnose stale worktrees and propose reviewed cleanup; the original LE Orchestrator alone performs its normal worktree removal. Preserve unowned files and active tasks.

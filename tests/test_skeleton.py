@@ -50,7 +50,7 @@ class SkeletonTests(unittest.TestCase):
     def test_global_owned_skill_only(self):
         self.install('--apply');src=self.base/'reviewed';self.put(src/'SKILL.md','reviewed');self.put(self.home/'.agents/skills/external/SKILL.md','external');res=self.target/'.ces/tools/resources.py';r=self.run_cmd(PY,res,'remove','skill','external',ok=False);self.assertNotEqual(r.returncode,0);self.run_cmd(PY,res,'add-skill','managed',src);self.assertTrue((self.home/'.agents/skills/managed/SKILL.md').exists());self.run_cmd(PY,res,'remove','skill','managed');self.assertFalse((self.home/'.agents/skills/managed').exists());self.assertEqual((self.home/'.agents/skills/external/SKILL.md').read_text(),'external')
     def test_agents_and_skills_syntax(self):
-        agents=list((REPO/'skeleton/.codex/agents').glob('*.toml'));self.assertEqual(len(agents),16)
+        agents=list((REPO/'skeleton/.codex/agents').glob('*.toml'));self.assertEqual(len(agents),19)
         for f in agents:
             a=tomllib.loads(f.read_text());self.assertEqual(a['name'],f.stem);self.assertTrue(a['description']);self.assertTrue(a['developer_instructions'])
         for f in (REPO/'skeleton/.agents/skills').glob('*/SKILL.md'): self.assertTrue(f.read_text().startswith('---\nname: '+f.parent.name+'\n'))
@@ -71,9 +71,62 @@ class SkeletonTests(unittest.TestCase):
         self.assertEqual(draft.read_text(),'durable draft')
     def test_atomic_task_contract_headings(self):
         template=(REPO/'skeleton/.ces/templates/task.md').read_text()
-        for field in ('Task ID','Objective','Background','Current State','Expected State','Prerequisites','Dependencies','Allowed Scope','Forbidden Scope','Implementation Steps','Technical Requirements','Edge Cases','Acceptance Criteria','Validation Steps','Expected Results','Memory References','Deliverables','Completion Report'):
+        for field in ('Task ID','Objective','Background','Current State','Expected State','Prerequisites','Dependencies','Allowed Scope','Forbidden Scope','Implementation Steps','Technical Requirements','Edge Cases','Acceptance Criteria','Validation Steps','Expected Results','Memory References','Deliverables','Workspace, Git and Artifacts','Completion Report'):
             self.assertIn(f'## {field}\n',template)
         roles=REPO/'skeleton/.codex/agents'
         for name in ('maker','checker','orchestrator','database_administrator','memory_keeper','mcp_manager'):
             self.assertIn('strict-task-execution',tomllib.loads((roles/f'{name}.toml').read_text())['developer_instructions'])
+    def artifact(self,*args,ok=True):
+        return self.run_cmd(PY,self.target/'.ces/tools/artifacts.py',*args,ok=ok)
+    def test_artifact_install_upgrade_preserves_data(self):
+        self.install('--apply')
+        for name in ('workspace_manager','git_manager','artifact_manager'):
+            self.assertTrue((self.target/f'.codex/agents/{name}.toml').is_file())
+        for name in ('workspace-management','git-management','artifact-management'):
+            self.assertTrue((self.target/f'.agents/skills/{name}/SKILL.md').is_file())
+        # Mimic v0.2 ignore file and existing local data.
+        ignore=self.target/'.ces/.gitignore'; ignore.write_text('/runtime/\n/custom/')
+        evidence=self.target/'.ces/artifacts/evidence/T1/log'; self.put(evidence,'keep')
+        self.install('--apply'); self.install('--apply')
+        self.assertEqual(evidence.read_text(),'keep')
+        self.assertIn('/custom/',ignore.read_text().splitlines())
+        self.assertEqual(ignore.read_text().splitlines().count('/artifacts/'),1)
+        self.run_cmd('git','-C',self.target,'check-ignore','.ces/artifacts/evidence/T1/log')
+    def test_artifact_cleanup_owned_only(self):
+        self.install('--apply'); data=json.loads(self.artifact('prepare','T1').stdout)
+        paths={k:Path(v) for k,v in data['paths'].items()}
+        self.artifact('prepare','T1'); self.artifact('prepare','T2')
+        self.put(paths['temporary']/'scratch','delete'); self.put(paths['evidence']/'log','keep'); self.put(paths['deliverables']/'output','keep')
+        other=self.target/'.ces/artifacts/temporary/T2/keep'; self.put(other,'other')
+        app=self.target/'src/main.py'; self.put(app,'app')
+        self.assertNotEqual(self.artifact('cleanup','T1',ok=False).returncode,0)
+        wt=self.target/'.ces/worktrees/T1'; wt.mkdir(parents=True)
+        self.assertNotEqual(self.artifact('cleanup','T1','--finished',ok=False).returncode,0)
+        wt.rmdir(); self.assertEqual(json.loads(self.artifact('cleanup','T1','--finished').stdout)['status'],'REMOVED')
+        self.assertFalse(paths['temporary'].exists())
+        for path in (paths['evidence']/'log',paths['deliverables']/'output',other,app): self.assertTrue(path.is_file())
+        self.assertEqual(json.loads(self.artifact('cleanup','T1','--finished').stdout)['status'],'ABSENT')
+    def test_artifact_refuses_unowned_and_unsafe_id(self):
+        self.install('--apply'); old=self.target/'.ces/artifacts/temporary/old/keep'; self.put(old,'user')
+        for args in [('prepare','old'),('cleanup','old','--finished'),('prepare','../escape'),('cleanup','../escape','--finished')]:
+            self.assertNotEqual(self.artifact(*args,ok=False).returncode,0)
+        self.assertEqual(old.read_text(),'user')
+    def test_artifact_refuses_symlink_and_nested_repo(self):
+        self.install('--apply'); self.artifact('prepare','T1'); temp=self.target/'.ces/artifacts/temporary/T1'
+        external=self.base/'external'; self.put(external/'keep','safe'); (temp/'link').symlink_to(external,target_is_directory=True)
+        self.assertNotEqual(self.artifact('cleanup','T1','--finished',ok=False).returncode,0); self.assertEqual((external/'keep').read_text(),'safe')
+        (temp/'link').unlink(); self.put(temp/'nested/.git/HEAD','keep')
+        self.assertNotEqual(self.artifact('cleanup','T1','--finished',ok=False).returncode,0)
+        self.assertTrue((temp/'nested/.git/HEAD').exists())
+    def test_artifact_refuses_tracked_data(self):
+        self.install('--apply'); self.artifact('prepare','T1'); temp=self.target/'.ces/artifacts/temporary/T1'; self.put(temp/'keep','tracked')
+        self.run_cmd('git','-C',self.target,'add','-f','.ces/artifacts/temporary/T1/keep')
+        self.assertNotEqual(self.artifact('cleanup','T1','--finished',ok=False).returncode,0)
+        self.assertTrue((temp/'keep').exists())
+    def test_artifact_install_refuses_symlink(self):
+        self.install('--apply'); external=self.base/'external'; self.put(external/'keep','safe')
+        path=self.target/'.ces/artifacts/temporary'; path.rmdir(); path.symlink_to(external,target_is_directory=True)
+        original=self.target/'AGENTS.md'; original.write_text('before')
+        self.assertNotEqual(self.install('--apply',ok=False).returncode,0)
+        self.assertEqual(original.read_text(),'before'); self.assertEqual((external/'keep').read_text(),'safe')
 if __name__=='__main__':unittest.main()

@@ -17,3 +17,7 @@ Keep skeleton generic: no application stack, source layout, preconfigured produc
 ## Atomic Task Engineering (v0.2.0)
 
 When maintaining CES, use the same atomic task principles: one small independently verifiable outcome, checked facts, exact scope/steps and acceptance checks, independent specification review before dispatch. See `skeleton/.agents/skills/task-decomposition/`, `task-specification/`, `task-review/` and `strict-task-execution/`. Do not change original LE discovery, Maker/Checker order, validator verdict or Act semantics; preparation happens before publication. Preserve application source permissions and the project/global installation boundary. Templates in `skeleton/.ces/templates/` must be deployed on install/reinstall.
+
+## Workspace and artifact management (v0.3.0)
+
+Installed projects follow workspace-management, git-management and artifact-management skills. All application changes are delegated, task commits are local before independent verification, and task temporary artifacts are removed only by the owned-directory helper after confirmed terminal completion. Do not change original LE semantics. Preserve existing project artifacts, memory, state and user files during reinstall; no retention sweep in the installer. Global resource ownership policy is unchanged. Check new safety tests and report native Codex behavior separately from deterministic helper tests.

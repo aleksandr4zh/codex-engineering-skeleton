@@ -1,4 +1,4 @@
-# Проверки CES v0.1.0
+# Проверки CES (v0.1.0–v0.3.0)
 
 ## Автоматический набор
 
@@ -35,3 +35,11 @@ test_hook_snapshot_and_delta (test_skeleton.SkeletonTests.test_hook_snapshot_and
 Added tests for the two new role definitions, four skills, task templates, installed version marker, template replacement and preservation of task drafts on reinstall; checks for required template fields and strict execution instructions. The older v0.1.0 log above remains historical. Native acceptance: ask Operator to delegate a multi-outcome goal; verify Task Engineer creates independently testable drafts, Task Reviewer rejects an ambiguous draft, revised digest is reviewed, dependent tasks are held, and only approved ready tasks enter the queue. Verify Maker sees full specification and Checker sees no Maker report. Check infrastructure delegation and routine receipt persistence without recursive reviews. This requires actual Codex and is not proved by the static tests.
 
 Локальный прогон v0.2.0: `python -m unittest discover -s tests -v` (Python 3.13.5, Git 2.47.3, временные проекты) — **14/14 OK**, 20.843 s. Нативный запуск ролей Codex и Mnemosyne не выполнялся; семантическая однозначность задания проверяется агентом, не тестом Python.
+
+## v0.3.0 — Workspace, Git & Artifact Lifecycle
+
+Добавлены шесть тестов: установка/обновление артефактных каталогов с сохранением данных и Git-ignore; очистка только временного каталога конкретной задачи; отказ без подтверждения завершения или при оставшемся worktree; отказ для незарегистрированного каталога или некорректного ID; защита от symlink, вложенного Git и отслеживаемых файлов; отказ установки при symlink в артефактном каталоге. Проверка 19 ролей и новых полей шаблона расширена.
+
+Локальный прогон: первые 16 тестов завершились OK, общий процесс достиг тайм-аута. Оставшиеся четыре (`test_refuse_home`, `test_refuse_nested_repo_path`, `test_refuse_symlink`, `test_validator_fail_closed_and_pass`) отдельно завершились OK. Таким образом, **20/20 тестов прошли в двух прогонах**, но единого завершённого прогона не было.
+
+Приёмка в реальном Codex: выполнить небольшую атомарную задачу, проверить локальный commit и его scope до Checker, затем передачу полного статуса Operator и делегирование Artifact Manager после Act. Проверить обе ветви PASS/FAIL, сохранение evidence/deliverables и памяти, отсутствие временных данных в Git, сохранение файлов другой задачи и отказ удаления при блокере. Для задачи обслуживания скелета проверить те же правила без изменения приложения. Временный каталог не удаляется до подтверждения остановки всех его писателей. Семантическое исполнение агентами, нативные Codex/Mnemosyne/GitHub и автоматическая делегация очистки в рабочей сессии здесь не проверялись. Очистка не является техническим механизмом контроля жизненного цикла процесса; запуск с --finished требует корректного подтверждения вызывающего агента.

@@ -53,7 +53,7 @@ def install(root, apply, github, install_memory=False):
     if (root/'.git').is_file(): fail('Install into primary checkout, not a linked worktree/submodule.')
     paths=discover(root)
     for rel in paths: checked(root,rel)
-    for rel in ('.ces','.ces/tools','.ces/templates','.ces/project.json','.ces/memory','.ces/state','.ces/fixtures','.ces/runtime','.ces/memory/CURRENT.md','.ces/memory/wiki','.ces/memory/wiki/index.md','.ces/memory/wiki/log.md','.ces/memory/sources','.ces/state/loop-state.md','.ces/state/validation.json','.ces/fixtures/demo-issues.json','.ces/.gitignore','.ces/version','.ces/memory/sources/.gitkeep','.ces/runtime/venv','.ces/runtime/mnemosyne'):
+    for rel in ('.ces','.ces/tools','.ces/templates','.ces/project.json','.ces/memory','.ces/state','.ces/fixtures','.ces/runtime','.ces/memory/CURRENT.md','.ces/memory/wiki','.ces/memory/wiki/index.md','.ces/memory/wiki/log.md','.ces/memory/sources','.ces/state/loop-state.md','.ces/state/validation.json','.ces/fixtures/demo-issues.json','.ces/.gitignore','.ces/version','.ces/memory/sources/.gitkeep','.ces/runtime/venv','.ces/runtime/mnemosyne','.ces/artifacts','.ces/artifacts/temporary','.ces/artifacts/evidence','.ces/artifacts/deliverables'):
         checked(root,rel)
     if (root/'.ces').exists() and not (root/'.ces/project.json').is_file(): fail('Existing .ces is not recognized. No changes made.')
     if (root/'.ces/project.json').exists():
@@ -76,7 +76,13 @@ def install(root, apply, github, install_memory=False):
         if src.is_dir(): shutil.copytree(src,dest)
         else: shutil.copy2(src,dest)
     ensure_local(root,'.ces/project.json',json.dumps(meta,ensure_ascii=False,indent=2)+'\n')
-    ensure_local(root,'.ces/.gitignore','/runtime/\n/worktrees/\n/project.json\n/state/\n/memory/\n')
+    ensure_local(root,'.ces/.gitignore','/runtime/\n/worktrees/\n/project.json\n/state/\n/memory/\n/artifacts/\n')
+    ignore=checked(root,'.ces/.gitignore')
+    current=ignore.read_text(encoding='utf-8')
+    if '/artifacts/' not in current.splitlines():
+        with ignore.open('a',encoding='utf-8') as f: f.write(('' if not current or current.endswith('\n') else '\n')+'/artifacts/\n')
+    for kind in ('temporary','evidence','deliverables'):
+        checked(root,f'.ces/artifacts/{kind}').mkdir(parents=True,exist_ok=True)
     ensure_local(root,'.ces/memory/CURRENT.md','# Current project\n\nBootstrap pending. No project facts confirmed.\n')
     ensure_local(root,'.ces/memory/wiki/index.md','---\nokf_version: "0.2"\n---\n\n# Project knowledge\n\nNo concepts yet.\n')
     ensure_local(root,'.ces/memory/wiki/log.md','# Log\n')
