@@ -57,3 +57,6 @@
 
 ## Completion Report
 <use .ces/templates/task-report.md; preserve role-specific required outputs>
+
+## Repository boundary
+<canonical CES root, application_root, actual Git top-level and exact worktree; specify whether app or infrastructure Git; never include app/ in root Git>

@@ -18,7 +18,10 @@ async def main():
             tools = {t.name for t in (await session.list_tools()).tools}
             assert {'mnemosyne_remember', 'mnemosyne_recall', 'mnemosyne_stats'} <= tools, tools
             result = await session.call_tool('mnemosyne_stats', {})
-            assert not result.isError, result
+            # Accept SDK field aliases, but fail on missing/unknown status.
+            payload = result.model_dump(by_alias=True) if hasattr(result, 'model_dump') else {}
+            error = getattr(result, 'is_error', getattr(result, 'isError', payload.get('isError', payload.get('is_error'))))
+            assert error is False, f'Unexpected MCP error status or response schema: {result!r}'
             print('Native Mnemosyne MCP handshake and stats: OK')
 
 

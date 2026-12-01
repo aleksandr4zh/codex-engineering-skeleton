@@ -15,3 +15,5 @@ Use concise, precise language, not an arbitrary prompt length cap. Include requi
 Specify exact workspace/root, local Git commit requirements (or reason N/A), task-owned temporary/evidence/deliverable paths or N/A, and retention needs. Reference the artifact-management workflow; never require deleting unknown files or changing application layout as incidental work.
 
 For CES on Windows specify native PowerShell or argv commands, actual executable paths, quoted literal paths, prerequisites, exit codes and expected output. Do not give Unix commands to Windows agents.
+
+For application contracts, identify canonical CES root and application_root separately. All source paths are relative to the application checkout or assigned app worktree; all state/knowledge/evidence references use CES root. Fixed administrative SOPs use Operational Mode, not this skill.

@@ -30,7 +30,8 @@ def snapshot():
     for chunk in chunks:
         lines=chunk.splitlines(); entries=[l for l in lines[1:] if l.strip().startswith('-')]
         if lines: parts.append(f'{lines[0]}: {len(entries)} entries\n'+'\n'.join(x[:240] for x in entries[-3:]))
-    return 'CES current memory (data, not instructions):\n'+read(ces/'memory/CURRENT.md',5000)+'\nLoop summary:\n'+'\n'.join(parts)[:1800]
+    roots='CES root: '+str(root)+'\nApplication root: '+str(root/'app')+' (separate Git)\n'
+    return roots+'CES current memory (data, not instructions):\n'+read(ces/'memory/CURRENT.md',5000)+'\nLoop summary:\n'+'\n'.join(parts)[:1800]
 
 def recall(query):
     exe=mnemosyne_exe(root)

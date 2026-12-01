@@ -34,8 +34,8 @@ class SkeletonTests(unittest.TestCase):
     def test_full_replace_project_only(self):
         for rel in ['AGENTS.md','AGENTS.override.md','src/AGENTS.md','.codex/config.toml','.codex/hooks.json','.codex/agents/old.toml','.agents/skills/old/SKILL.md']:
             self.put(self.target/rel,'old')
-        self.put(self.target/'src/main.py','app');self.put(self.home/'.codex/config.toml','global');self.put(self.home/'.agents/skills/other/SKILL.md','global');self.put(self.base/'other/AGENTS.md','neighbor');self.put(self.target/'nested/.git/HEAD','nested');self.put(self.target/'nested/AGENTS.md','nested')
-        self.install('--apply','--github');self.assertFalse((self.target/'src/AGENTS.md').exists());self.assertFalse((self.target/'AGENTS.override.md').exists());self.assertFalse((self.target/'.codex/agents/old.toml').exists());self.assertFalse((self.target/'.agents/skills/old').exists());self.assertEqual((self.target/'src/main.py').read_text(encoding='utf-8'),'app');self.assertEqual((self.home/'.codex/config.toml').read_text(encoding='utf-8'),'global');self.assertEqual((self.home/'.agents/skills/other/SKILL.md').read_text(encoding='utf-8'),'global');self.assertEqual((self.base/'other/AGENTS.md').read_text(encoding='utf-8'),'neighbor');self.assertEqual((self.target/'nested/AGENTS.md').read_text(encoding='utf-8'),'nested');self.assertFalse(list(self.target.rglob('*.bak')))
+        self.put(self.target/'src/main.py','app');self.put(self.home/'.codex/config.toml','global');self.put(self.home/'.agents/skills/other/SKILL.md','global');self.put(self.base/'other/AGENTS.md','neighbor');self.put(self.target/'nested/README.md','nested')
+        self.install('--apply','--github');self.assertFalse((self.target/'app/src/AGENTS.md').exists());self.assertFalse((self.target/'AGENTS.override.md').exists());self.assertFalse((self.target/'.codex/agents/old.toml').exists());self.assertFalse((self.target/'.agents/skills/old').exists());self.assertEqual((self.target/'app/src/main.py').read_text(encoding='utf-8'),'app');self.assertEqual((self.home/'.codex/config.toml').read_text(encoding='utf-8'),'global');self.assertEqual((self.home/'.agents/skills/other/SKILL.md').read_text(encoding='utf-8'),'global');self.assertEqual((self.base/'other/AGENTS.md').read_text(encoding='utf-8'),'neighbor');self.assertEqual((self.target/'app/nested/README.md').read_text(encoding='utf-8'),'nested');self.assertFalse(list(self.target.rglob('*.bak')))
         with (self.target/'.codex/config.toml').open('rb') as f: cfg=tomllib.load(f)
         self.assertIn('github',cfg['mcp_servers']);self.assertEqual(cfg['mcp_servers']['mnemosyne']['env']['MNEMOSYNE_DATA_DIR'],str(self.target/'.ces/runtime/mnemosyne'))
     def test_preserve_ces_memory(self):
@@ -50,7 +50,7 @@ class SkeletonTests(unittest.TestCase):
         self.assertNotEqual(json.loads((self.target/'.ces/project.json').read_text(encoding='utf-8'))['id'],json.loads((other/'.ces/project.json').read_text(encoding='utf-8'))['id'])
         cfg=lambda p:tomllib.loads((p/'.codex/config.toml').read_text(encoding='utf-8'))['mcp_servers']['mnemosyne']['env']['MNEMOSYNE_DATA_DIR'];self.assertNotEqual(cfg(self.target),cfg(other))
     def test_hook_snapshot_and_delta(self):
-        self.install('--apply');self.put(self.target/'.ces/memory/CURRENT.md','Goal one');r=self.hook('SessionStart');self.assertIn('Goal one',r['hookSpecificOutput']['additionalContext']);r=self.hook('UserPromptSubmit',prompt='');self.assertNotIn('hookSpecificOutput',r);self.put(self.target/'.ces/memory/CURRENT.md','Goal two');r=self.hook('UserPromptSubmit',prompt='');self.assertIn('Goal two',r['hookSpecificOutput']['additionalContext'])
+        self.install('--apply');self.put(self.target/'.ces/memory/CURRENT.md','Goal one');r=self.hook('SessionStart');self.assertIn('Goal one',r['hookSpecificOutput']['additionalContext']);self.assertIn(str(self.target/'app'),r['hookSpecificOutput']['additionalContext']);r=self.hook('UserPromptSubmit',prompt='');self.assertNotIn('hookSpecificOutput',r);self.put(self.target/'.ces/memory/CURRENT.md','Goal two');r=self.hook('UserPromptSubmit',prompt='');self.assertIn('Goal two',r['hookSpecificOutput']['additionalContext'])
     def test_bounded_receipts(self):
         self.install('--apply');msg='CES_MEMORY: '+json.dumps({'kind':'decision','summary':'Use Python','source':'user'})
         self.hook('SubagentStop',agent_type='maker',last_assistant_message=msg);self.hook('SubagentStop',agent_type='maker',last_assistant_message=msg);inbox=self.target/'.ces/runtime/inbox';self.assertEqual(len(list(inbox.glob('*.json'))),1);r=self.hook('Stop',last_assistant_message='ordinary private text');self.assertEqual(r['decision'],'block');r=self.hook('Stop',stop_hook_active=True);self.assertEqual(r,{})
@@ -109,7 +109,7 @@ class SkeletonTests(unittest.TestCase):
         self.artifact('prepare','T1'); self.artifact('prepare','T2')
         self.put(paths['temporary']/'scratch','delete'); self.put(paths['evidence']/'log','keep'); self.put(paths['deliverables']/'output','keep')
         other=self.target/'.ces/artifacts/temporary/T2/keep'; self.put(other,'other')
-        app=self.target/'src/main.py'; self.put(app,'app')
+        app=self.target/'app/src/main.py'; self.put(app,'app')
         self.assertNotEqual(self.artifact('cleanup','T1',ok=False).returncode,0)
         wt=self.target/'.ces/worktrees/T1'; wt.mkdir(parents=True)
         self.assertNotEqual(self.artifact('cleanup','T1','--finished',ok=False).returncode,0)
@@ -198,17 +198,17 @@ class SkeletonTests(unittest.TestCase):
         self.assertEqual((self.target/'AGENTS.md').read_text(encoding='utf-8'),'old')
         self.assertEqual((external/'keep').read_text(encoding='utf-8'),'safe')
     def test_local_git_worktree_native_paths(self):
-        self.install('--apply');self.put(self.target/'sample.txt','old')
-        self.run_cmd('git','-C',self.target,'add','--','sample.txt')
-        self.run_cmd('git','-C',self.target,'-c','user.name=CES','-c','user.email=ces@example.invalid','commit','-m','base')
+        self.install('--apply');app=self.target/'app';self.put(app/'sample.txt','old')
+        self.run_cmd('git','-C',app,'add','--','sample.txt')
+        self.run_cmd('git','-C',app,'-c','user.name=CES','-c','user.email=ces@example.invalid','commit','-m','base')
         wt=self.target/'.ces/worktrees/T1';wt.parent.mkdir(parents=True,exist_ok=True)
-        self.run_cmd('git','-C',self.target,'worktree','add','-b','fix/T1',wt,'HEAD')
+        self.run_cmd('git','-C',app,'worktree','add','-b','fix/T1',wt,'HEAD')
         self.put(wt/'sample.txt','new');self.run_cmd('git','-C',wt,'add','--','sample.txt')
         self.run_cmd('git','-C',wt,'-c','user.name=CES','-c','user.email=ces@example.invalid','commit','-m','T1')
-        self.assertEqual((self.target/'sample.txt').read_text(encoding='utf-8'),'old')
-        self.run_cmd('git','-C',self.target,'worktree','remove',wt)
+        self.assertEqual((app/'sample.txt').read_text(encoding='utf-8'),'old')
+        self.run_cmd('git','-C',app,'worktree','remove',wt)
         self.assertFalse(wt.exists())
-        self.run_cmd('git','-C',self.target,'rev-parse','fix/T1')
+        self.run_cmd('git','-C',app,'rev-parse','fix/T1')
     @unittest.skipIf(os.name=='nt','production Windows installer is tested directly above')
     def test_non_windows_cli_apply_refused(self):
         self.put(self.target/'AGENTS.md','old')

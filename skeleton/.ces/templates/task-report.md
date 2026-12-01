@@ -15,3 +15,5 @@
 - Unrelated findings (proposed separate tasks):
 
 Use N/A with reason when inapplicable. Never fabricate results. Keep full report in task evidence; Operator receives a short summary and reference (≤300 words). Preserve role-specific outputs, especially original Checker PASS/FAIL and validator output.
+
+Report which Git repository the commit belongs to (app or CES), actual Git top-level and commit hash when applicable.
