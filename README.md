@@ -75,8 +75,7 @@ CES Git и app Git не смешиваются. Все Git-операции пр
 ```text
 Установи и инициализируй Codex Engineering Skeleton (CES)
 в текущем проекте из репозитория:
-
-${{ github.server_url }}/${{ github.repository }}
+https://github.com/aleksandr4zh/codex-engineering-skeleton
 
 Следуй инструкциям README.md и AGENTS.md репозитория.
 Используй исключительно Windows Native и PowerShell.
