@@ -20,3 +20,8 @@ Send concise outcome and memory receipt to Operator. Memory processing is outsid
 Atomic task preparation (`task-decomposition`, `task-specification`, `task-review`) takes place before publishing into this queue. Do not add a review step or change discovery/verification/Act inside LE. Maker and Checker follow `strict-task-execution` within their original roles. For manually queued legacy issues, the original cycle is not changed; report material ambiguities through existing operational blocker handling rather than inventing requirements.
 
 Workspace and artifact policies are auxiliary instructions, not new LE stages. Maker follows git-management and commits only assigned changes before Checker. Put CES evidence and temporary data in the task-scoped canonical artifact directories if needed; keep worktree-native builds in the assigned worktree. Return the actual terminal status, cleanup outcome of original Act, retained artifact references and whether writers stopped. Operator may then delegate Artifact Manager to remove owned temporary data after worktree removal. Do not delay, alter or retry the original verdict/Act on artifact cleanup failure.
+
+
+## Binary policy
+
+Maker and Checker use the assigned app worktree for builds, with generated final binaries in worktree/bin/ (not tracked). The app base should contain the /bin/ ignore rule before the cycle is scheduled. Preserve required candidate deliverables before original Act removes the worktree; after PASS authorized publication/cleanup is outside LE. Never change Discover, independent validation or Act based on binary publication.

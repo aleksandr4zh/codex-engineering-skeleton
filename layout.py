@@ -45,7 +45,7 @@ def plan(root, meta, git, paths):
     if meta.get('layout') == LAYOUT:
         if is_link(app) or not app.is_dir() or Path(meta.get('application_root', '')).resolve() != app:
             raise ValueError('Existing application root is missing or does not match metadata')
-        # Never inspect/delete app internals during CES updates.
+        # Preserve app contents on CES updates; installer checks reserved bin and ignore separately.
         verify_repo(git, app)
         if (root / '.git').exists():
             verify_repo(git, root)

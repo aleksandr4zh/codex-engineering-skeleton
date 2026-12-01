@@ -9,6 +9,7 @@ sys.stderr.reconfigure(encoding='utf-8')
 sys.path.insert(0, str(SOURCE / '.ces/tools'))
 from windows_native import is_link, check_tree, native_exe, mnemosyne_exe, hook_command
 from layout import LAYOUT, plan, relocate, verify_repo, git_run
+from binary_policy import plan_binary_policy, apply_binary_policy
 REPLACE = ('AGENTS.md', 'AGENTS.override.md', '.codex', '.agents/skills')
 # Preserve independent application folders and existing CES local memory on reinstall.
 
@@ -76,6 +77,7 @@ def install(root, apply, github, install_memory=False):
     for rel in paths: checked(root,rel)
     try:
         moves, replacements, splitting=plan(root,meta,git,paths)
+        binary_plan=plan_binary_policy(root if splitting else root/'app',git)
         if splitting and (root/'.ces/state/validation.json').exists():
             if not isinstance(json.loads((root/'.ces/state/validation.json').read_text(encoding='utf-8')),dict): fail('Invalid legacy validation configuration')
         for rel in (*paths, '.ces/tools', '.ces/templates'):
@@ -90,6 +92,7 @@ def install(root, apply, github, install_memory=False):
     print('Application root:', root/'app')
     print('Move into app (including Git metadata):', ', '.join(p.name for p in moves) or 'none')
     print('Replace without backups:', ', '.join(replacements))
+    print('Application binaries: ensure app/bin/; preserve app/.gitignore and append /bin/ if needed.')
     print('Preserve application, Git history, other projects, global configuration and existing CES memory.')
     if not apply: print('Dry run only. Add --apply to install.'); return
     # Fail before moving or deleting existing configuration if a dependency is unusable.
@@ -110,12 +113,15 @@ def install(root, apply, github, install_memory=False):
     if splitting:
         # Recheck plan after dependency setup; stop if another process changed the tree.
         current, current_replacements, _ = plan(root, meta, git, paths)
-        if current != moves or current_replacements != replacements:
+        if current != moves or current_replacements != replacements or plan_binary_policy(root,git) != binary_plan:
             fail('Project changed during preflight; rerun dry-run.')
         meta=relocate(root,moves,meta)
     app=root/'app'
     if not (app/'.git').exists(): subprocess.run([git,'init',str(app)],check=True,env=git_env)
     verify_repo(git,app)
+    try:
+        apply_binary_policy(app,git,binary_plan)
+    except (ValueError, OSError) as exc: fail(str(exc))
     if not (root/'.git').exists(): subprocess.run([git,'init',str(root)],check=True,env=git_env)
     verify_repo(git,root)
     root_ignore=checked(root,'.gitignore')

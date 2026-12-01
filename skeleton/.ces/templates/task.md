@@ -60,3 +60,6 @@
 
 ## Repository boundary
 <canonical CES root, application_root, actual Git top-level and exact worktree; specify whether app or infrastructure Git; never include app/ in root Git>
+
+## Binary outputs (if applicable)
+<assigned app worktree/bin paths, exact build commands, untracked output verification, revision/hash of requested deliverables, separately authorized publication and owned superseded outputs to remove; or N/A>

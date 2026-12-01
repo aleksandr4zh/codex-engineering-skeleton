@@ -10,3 +10,8 @@ Delegate to project_bootstrap. Read project docs and manifests, determine existi
 Confirm executable availability on native Windows. Use UTF-8, explicit argv and working directory; avoid implicit shell expansion and do not assume Bash. For application tools distributed as scripts, specify the real interpreter executable and script arguments.
 
 Read `.ces/project.json` and inspect `application_root` (app/) only for application structure, manifests and tests. Git status, origin and base commit refer to app Git. Validation cwd remains relative to the app worktree root, not CES or app/ nested inside worktree. On migration or import rerun bootstrap; remove `layout_pending` from validation configuration only after commands are verified for the app layout (otherwise retain fail-closed state). Use Operational Mode without Task Reviewer. Keep CES state outside app.
+
+
+## Binary policy
+
+Confirm app/bin/ and the effective /bin/ app ignore rule using binary_policy helper through Git Manager; report tracked/ambiguous bin as a blocker. Discover native build commands and configure final compiled outputs to worktree-relative bin/ when supported, preserving intermediate native build directories. Do not edit tracked application build settings during bootstrap; delegate needed changes through Engineering Mode. Record exact build/output locations and commands in project knowledge. If no code/commands exist, keep validation pending. Ensure ignore rule is in authorized app base commit before LE.

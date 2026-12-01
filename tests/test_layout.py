@@ -30,7 +30,9 @@ class LayoutTests(unittest.TestCase):
         self.install();self.assertFalse((root/'app').exists());self.assertEqual((root/'src/main.py').read_text(encoding='utf-8'),'unstaged')
         self.install('--apply');app=root/'app'
         self.assertEqual(self.run_cmd('git','-C',app,'rev-parse','HEAD').stdout,head)
-        self.assertEqual(self.run_cmd('git','-C',app,'status','--porcelain').stdout,status)
+        self.assertEqual(sorted(self.run_cmd('git','-C',app,'status','--porcelain').stdout.splitlines()),sorted(status.splitlines()+[' M .gitignore']))
+        self.assertIn('/cache/',(app/'.gitignore').read_text(encoding='utf-8'))
+        self.run_cmd('git','-C',app,'check-ignore','bin/example.exe')
         self.assertIn('existing-branch',self.run_cmd('git','-C',app,'branch').stdout)
         self.assertIn('v1',self.run_cmd('git','-C',app,'tag').stdout)
         self.assertEqual(self.run_cmd('git','-C',app,'remote','get-url','origin').stdout.strip(),'https://example.invalid/app.git')

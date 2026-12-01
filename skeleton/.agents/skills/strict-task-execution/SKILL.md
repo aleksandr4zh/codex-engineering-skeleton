@@ -13,3 +13,8 @@ When delegating a new discretionary task, use task-decomposition/specification a
 Apply workspace-management, git-management and artifact-management to every assignment. Use the canonical root and exact assigned paths; never create source-copy backups. For application modifications commit assigned changes locally before original Checker. Allocate task-local artifacts if needed; retain required evidence/deliverables, report disposable path and whether all writers stopped. No blanket cleanup or staging. Routine post-task cleanup is delegated to Artifact Manager outside LE; its result is not the Checker verdict.
 
 For routine operations identified by operation-routing, use the fixed operational-execution SOP with explicit input, scope and checks. No independent task review for standard import, install/migration, bootstrap, initial commit, routine memory or artifact operations. Novel work continues through atomic task preparation; never change LE itself.
+
+
+## Binary policy
+
+For build-related assignments specify the exact working directory, output bin/ location, authorized generated files, whether local publication is required, and exact cleanup conditions. Do not commit generated binaries or perform unrequested build configuration changes.

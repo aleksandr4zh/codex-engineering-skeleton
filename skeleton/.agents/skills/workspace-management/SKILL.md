@@ -13,3 +13,8 @@ description: Keep all project work in one canonical root and isolated task workt
 Windows native only: use PowerShell literal paths and Git for Windows. Refuse traversal through NTFS junctions/reparse points, device names and paths outside the canonical project. Do not use Linux shell commands, WSL or Docker for CES operations.
 
 For initial import use project-import SOP directly, not atomic task preparation. Never copy app files into CES root. Preserve the existing app structure and Git metadata during in-place migration. Do not run CES installer inside app/.
+
+
+## Binary policy
+
+Reserve app/bin/ for generated final binaries; never put source, permanent resources or nested Git repositories there. Verify the app root is the only source Git; separate root CES Git ignores /app/. Build in assigned worktree/bin/, not primary app/bin. Tool-required intermediate build directories can stay native but must not be staged. Use binary_policy helper for the canonical app only; no source changes or deletion of conflicting bin contents.
